@@ -90,10 +90,16 @@ amafu list observer all
 Named lookups print just a value and a newline, without colors or labels:
 
 ```bash
+amafu list test
+amafu list live
+amafu list cloud test
+amafu list cloud live
 amafu list cloud OneDrive
 amafu list order OneDrive
 amafu list observer Mzansi
 ```
+
+`list test` and `list live` print the literal provider names in `TestCloud` and `LiveCloud`. An unset field returns exit code 4 with empty stdout. The corresponding `list cloud` queries print directory paths. When `LiveCloud` is absent, `list cloud live` follows the first entry in `DefaultCloudOrder`, as Os.LiveCloud does. The test role requires an explicit selection.
 
 Paths are absolute with `~` expanded and a trailing directory separator. Order
 positions start at 1; a provider absent from `DefaultCloudOrder` returns `0`,

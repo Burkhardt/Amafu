@@ -59,6 +59,34 @@ public sealed class ConfigurationListingTests
 		Assert.False(Directory.Exists(Path.Combine(home.FullPath, relative)));
 	}
 
+	[Theory]
+	[InlineData("test", "TestCloud")]
+	[InlineData("live", "LiveCloud")]
+	public void RoleQueries_MatchTheCurrentUsersConfiguration(string role, string setting)
+	{
+		var output = new StringWriter();
+		var error = new StringWriter();
+		var runtime = AmafuRuntime.FromEnvironment() with { Output = output, Error = error };
+		Assert.SkipWhen(runtime.IsElevated || !File.Exists(runtime.ConfigurationFile), "Requires an ordinary user with a RAIkeep configuration.");
+		var document = new ConfigurationDocument(File.ReadAllText(runtime.ConfigurationFile));
+		var declared = document.OptionalSetting(setting);
+		Assert.Equal(declared is null ? 4 : 0, AmafuApplication.Run(["list", role], runtime));
+		Assert.Equal(declared is null ? "" : declared + Environment.NewLine, output.ToString());
+
+		var provider = declared ?? (role == "live" ? document.Order(required: false).FirstOrDefault() : null);
+		output.GetStringBuilder().Clear();
+		Assert.Equal(provider is null ? 4 : 0, AmafuApplication.Run(["list", "cloud", role], runtime));
+		var path = output.ToString();
+		if (provider is null) Assert.Empty(path);
+		else
+		{
+			output.GetStringBuilder().Clear();
+			Assert.Equal(0, AmafuApplication.Run(["list", "cloud", provider], runtime));
+			Assert.Equal(output.ToString(), path);
+			Assert.True(Path.IsPathFullyQualified(path.TrimEnd()));
+		}
+	}
+
 	[Fact]
 	public void OrderAll_UsesExactGlyphsAndConfiguredSequence()
 	{
@@ -109,6 +137,8 @@ public sealed class ConfigurationListingTests
 	[InlineData("list order")]
 	[InlineData("list observer")]
 	[InlineData("list temp all")]
+	[InlineData("list live all")]
+	[InlineData("list test extra")]
 	[InlineData("list backup all")]
 	[InlineData("list cloud all extra")]
 	[InlineData("list observer all --force")]
@@ -148,6 +178,8 @@ public sealed class ConfigurationListingTests
 	[Theory]
 	[InlineData("temp", "TempDir")]
 	[InlineData("backup", "LocalBackupDir")]
+	[InlineData("live", "LiveCloud")]
+	[InlineData("test", "TestCloud")]
 	[InlineData("order", "1-based")]
 	[InlineData("cloud", "double-quoted")]
 	[InlineData("observer", "SSH target")]

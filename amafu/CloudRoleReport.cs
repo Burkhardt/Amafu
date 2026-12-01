@@ -17,7 +17,7 @@ internal sealed record CloudRoleReport(string? LiveCloud, string? TestCloud, IRe
 			if (provider is not null && !roots.ContainsKey(provider))
 				throw new IOException($"{key} must name a configured Cloud entry; got '{provider}'. Configured Cloud entries: {string.Join(", ", roots.Keys)}");
 		}
-		var live = document.OptionalSetting("LiveCloud") ?? document.Order(required: false).FirstOrDefault();
+		var live = document.LiveProvider();
 		var test = document.OptionalSetting("TestCloud");
 		var warnings = new List<string>();
 		if (test is null && roots.Count > 1) warnings.Add("TestCloud is unset while multiple cloud roots are configured.");

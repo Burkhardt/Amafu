@@ -9,7 +9,7 @@ contracts instead of linking to bootstrap internals.
 
 Dispatches global flags and the `detect`, `list`, `init`, `init-config`, and `reconcile` verbs.
 Returns deterministic process exit codes and resolves no global configuration.
-`list temp|backup`, `list order <provider|all>`, `list cloud <provider|all>`, and
+`list temp|backup|test|live`, `list order <provider|all>`, `list cloud <provider|test|live|all>`, and
 `list observer <name|all>` read selected settings without provider discovery or
 filesystem writes. Scalars print only the value and a newline; collections use
 styled tables. Order positions are one-based, with `0` for an unlisted name.

@@ -61,8 +61,9 @@ internal static class CliHelp
 				("  amafu detect [--json] [--create-links] [--dry-run] [--onedrive-personal <folder>]", string.Empty, string.Empty),
 				("  amafu list temp", string.Empty, string.Empty),
 				("  amafu list backup", string.Empty, string.Empty),
+				("  amafu list <test|live>", string.Empty, string.Empty),
 				("  amafu list order <provider|all>", string.Empty, string.Empty),
-				("  amafu list cloud <provider|all>", string.Empty, string.Empty),
+				("  amafu list cloud <provider|test|live|all>", string.Empty, string.Empty),
 				("  amafu list observer <name|all>", string.Empty, string.Empty),
 				("  amafu init [--dry-run] [-f|--force] [--create-links] [--onedrive-personal <folder>]", string.Empty, string.Empty),
 				("  amafu reconcile [--apply|--dry-run] [--onedrive-personal <folder>]", string.Empty, string.Empty),
@@ -87,6 +88,12 @@ internal static class CliHelp
 					("Example", InfoIcon.ToString(), $"'amafu list {selector}' prints only the path and a newline")]);
 			return;
 		}
+		if (selector is "test" or "live")
+		{
+			WriteSyntax(output, $"amafu list {selector}");
+			WriteRows(output, width, [(selector == "test" ? "TestCloud" : "LiveCloud", InfoIcon.ToString(), "print the explicitly configured provider name")]);
+			return;
+		}
 		if (selector == "order")
 		{
 			WriteSyntax(output, "amafu list order <provider|all>");
@@ -98,9 +105,11 @@ internal static class CliHelp
 		}
 		if (selector == "cloud")
 		{
-			WriteSyntax(output, "amafu list cloud <provider|all>");
+			WriteSyntax(output, "amafu list cloud <provider|test|live|all>");
 			WriteRows(output, width,
 				[("<provider>", FolderIcon.ToString(), "print only its configured absolute directory path; expand ~ and retain a trailing separator"),
+					("test", FolderIcon.ToString(), "print the configured TestCloud directory"),
+					("live", FolderIcon.ToString(), "print the LiveCloud directory, falling back to the first provider in DefaultCloudOrder"),
 					("all", FolderIcon.ToString(), "list each provider badge at the left margin, then its double-quoted path on a new line with one leading tab"),
 					("Example", InfoIcon.ToString(), "'amafu list cloud all' shows every configured cloud without checking or creating directories")]);
 			return;
@@ -114,12 +123,13 @@ internal static class CliHelp
 					("Example", InfoIcon.ToString(), "'amafu list observer Mzansi' prints the configured target, for example 'rsb@Mzansi'")]);
 			return;
 		}
-		WriteSyntax(output, "amafu list <temp|backup|order|cloud|observer>");
+		WriteSyntax(output, "amafu list <temp|backup|test|live|order|cloud|observer>");
 		WriteRows(output, width,
 			[("temp", FolderIcon.ToString(), "print the expanded TempDir path"),
 				("backup", FolderIcon.ToString(), "print the expanded LocalBackupDir path"),
+				("test|live", InfoIcon.ToString(), "print the configured TestCloud or LiveCloud provider name"),
 				("order <provider|all>", InfoIcon.ToString(), "print a 1-based position (0 if unlisted), or the ordered provider collection"),
-				("cloud <provider|all>", FolderIcon.ToString(), "print a configured path, or the provider/path table"),
+				("cloud <provider|test|live|all>", FolderIcon.ToString(), "print a configured path, or the provider/path table"),
 				("observer <name|all>", InfoIcon.ToString(), "print an SSH target, or the observer/target table"),
 				("-h, --help", HelpIcon.ToString(), "use 'amafu list order -h', or another selector, for detailed help")]);
 	}

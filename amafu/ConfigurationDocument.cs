@@ -33,6 +33,8 @@ internal sealed class ConfigurationDocument
 
 	internal string? OptionalSetting(string key) => root.Properties!.ContainsKey(key) ? Setting(key) : null;
 
+	internal string? LiveProvider() => OptionalSetting("LiveCloud") ?? Order(required: false).FirstOrDefault();
+
 	internal string Setting(string key) => String(Required(key), key);
 
 	internal IReadOnlyList<string> Order(bool required = true)

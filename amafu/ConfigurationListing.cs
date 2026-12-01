@@ -12,12 +12,12 @@ internal static class ConfigurationListing
 	{
 		var words = args.Where(value => value is not ("-n" or "--nologo")).ToArray();
 		var selector = words.ElementAtOrDefault(1)?.ToLowerInvariant();
-		var scalarPath = selector is "temp" or "backup";
-		if (selector is not ("temp" or "backup" or "order" or "cloud" or "observer")
-			|| words.Length != (scalarPath ? 2 : 3)
+		var scalar = selector is "temp" or "backup" or "test" or "live";
+		if (selector is not ("temp" or "backup" or "test" or "live" or "order" or "cloud" or "observer")
+			|| words.Length != (scalar ? 2 : 3)
 			|| words.Any(word => word.StartsWith("-", StringComparison.Ordinal)))
 		{
-			runtime.Error.WriteLine("Use 'amafu list temp|backup', 'amafu list order <provider|all>', 'amafu list cloud <provider|all>', or 'amafu list observer <name|all>'.");
+			runtime.Error.WriteLine("Use 'amafu list temp|backup|test|live', 'amafu list order <provider|all>', 'amafu list cloud <provider|test|live|all>', or 'amafu list observer <name|all>'.");
 			return 2;
 		}
 
@@ -26,7 +26,9 @@ internal static class ConfigurationListing
 		var name = words.ElementAtOrDefault(2) ?? "";
 		var all = string.Equals(name, "all", StringComparison.OrdinalIgnoreCase);
 		string payload;
-		if (scalarPath)
+		if (selector is "test" or "live")
+			payload = document.Setting(selector == "test" ? "TestCloud" : "LiveCloud");
+		else if (selector is "temp" or "backup")
 			payload = Expand(document.Setting(selector == "temp" ? "TempDir" : "LocalBackupDir"), runtime.HomeDirectory);
 		else if (selector == "order")
 		{
@@ -39,6 +41,15 @@ internal static class ConfigurationListing
 			var entries = document.ListingEntries(selector == "cloud" ? "Cloud" : "Observers");
 			if (!all)
 			{
+				if (selector == "cloud")
+				{
+					name = name.ToLowerInvariant() switch
+					{
+						"test" => document.Setting("TestCloud"),
+						"live" => document.LiveProvider() ?? throw new IOException("LiveCloud and DefaultCloudOrder are unset or empty."),
+						_ => name
+					};
+				}
 				if (!entries.TryGetValue(name, out var value)) throw new IOException($"No configured {selector} named '{name}'.");
 				payload = selector == "cloud" ? Expand(value, runtime.HomeDirectory) : value;
 			}
