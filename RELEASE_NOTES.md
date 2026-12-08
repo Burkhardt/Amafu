@@ -1,10 +1,10 @@
-## 4.7.4
+## 4.7.5
 
-- Release version: `4.7.4`
-- Coordination tag: `v4.7.4`
+- Release version: `4.7.5`
+- Coordination tag: `v4.7.5`
 
 ### Highlights
-- Read the configured cloud role names with `amafu list test|live` and their directory paths with `amafu list cloud test|live`.
+- Participates in the coordinated 4.7.5 release.
 
 ### Coordinated Dependencies
-- Aligned with RAIkeep synchronized `4.7.4` line.
+- Aligned with RAIkeep synchronized `4.7.5` line.
