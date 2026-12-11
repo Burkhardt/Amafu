@@ -3,9 +3,8 @@ namespace Amafu.Tests;
 public class CloudRoleReportTests
 {
 	[Theory]
-	[InlineData("", "unset")]
-	[InlineData(", TestCloud:'OneDrive'", "equals")]
-	[InlineData(", TestCloud:'Dropbox'", "nested")]
+	[InlineData(", TestDataCloud:'OneDrive'", "equals")]
+	[InlineData(", TestDataCloud:'Dropbox'", "nested")]
 	public void DetectWarnsForEveryBoundaryHazard(string setting, string expected)
 	{
 		var document = new ConfigurationDocument("{DefaultCloudOrder:['OneDrive'], Cloud:{OneDrive:'./live/', Dropbox:'./live/test/'}" + setting + "}");
@@ -15,7 +14,7 @@ public class CloudRoleReportTests
 	[Fact]
 	public void SiblingPrefixDoesNotCountAsNested()
 	{
-		var report = CloudRoleReport.Evaluate(new ConfigurationDocument("{LiveCloud:'OneDrive',TestCloud:'Dropbox',Cloud:{OneDrive:'./live/',Dropbox:'./live-test/'}}"), ".");
+		var report = CloudRoleReport.Evaluate(new ConfigurationDocument("{LiveCloud:'OneDrive',TestDataCloud:'Dropbox',Cloud:{OneDrive:'./live/',Dropbox:'./live-test/'}}"), ".");
 		Assert.Empty(report.Warnings);
 	}
 }

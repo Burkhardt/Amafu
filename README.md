@@ -7,11 +7,11 @@ macOS paths such as `~/Library/CloudStorage/GoogleDrive-…/My Drive/`.
 
 Cloud detection is supported on macOS and Linux. Commands do not move cloud data.
 
-## Amafu v4.7.5
+## Amafu v4.7.6
 
-Show the executing machine as "on <machine>" in the CLI banner. Size both decorative rules to the complete heading, including the hostname; preserve bold cyan styling and plain redirected output.
+Amafu 4.7.6 adds explicit live-data, live-media, test-data, and test-media role queries to `amafu list`, replacing legacy TestCloud handling with current role keys while retaining LiveCloud as a live-data fallback.
 
-Latest release notes: [Amafu 4.7.5 release notes](https://github.com/Burkhardt/RAIkeep/blob/main/doc/releases/v4.x/Amafu_RELEASE_NOTES_4.x.md#475).
+Latest release notes: [Amafu 4.7.6 release notes](https://github.com/Burkhardt/RAIkeep/blob/main/doc/releases/v4.x/Amafu_RELEASE_NOTES_4.x.md#476).
 
 ## Previous Versions
 
@@ -28,7 +28,7 @@ Installs the matching macOS or Linux native release binary in `/usr/local/bin`.
 It requires `curl`, `unzip`, and administrator permission.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | sudo bash -s -- native 4.7.5
+curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | sudo bash -s -- native 4.7.6
 ```
 
 ### .NET global tool
@@ -37,7 +37,7 @@ Installs the Amafu tool for the current user in the normal .NET global-tools
 location. Use this when that directory is already on your `PATH`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | bash -s -- global 4.7.5
+curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | bash -s -- global 4.7.6
 ```
 
 ### .NET tool in `/usr/local/bin`
@@ -46,7 +46,7 @@ Installs the Amafu tool in `/usr/local/bin`, avoiding a per-user tool directory
 on `PATH`. It requires .NET and administrator permission.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | sudo bash -s -- system 4.7.5
+curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | sudo bash -s -- system 4.7.6
 ```
 
 Do not run `amafu` itself with `sudo`; it should use the ordinary user's cloud

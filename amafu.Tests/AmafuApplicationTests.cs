@@ -17,7 +17,7 @@ public sealed class AmafuApplicationTests
 		Assert.Contains(" ─────────────────────────", output.ToString());
 		Assert.Contains(" Amafu Cloud Bootstrap CLI", output.ToString());
 		Assert.Contains("Commands:".PadRight(19) + "     detect, list, init, reconcile", output.ToString());
-		Assert.Contains("amafu list cloud <provider|test|live|all>", output.ToString());
+		Assert.Contains("amafu list cloud <provider|live-data|live-media|test-data|test-media|live|test|all>", output.ToString());
 		Assert.DoesNotContain("amafu list all", output.ToString());
 		Assert.DoesNotContain("Configuration", output.ToString());
 		Assert.DoesNotContain("\t", output.ToString());
@@ -62,7 +62,7 @@ public sealed class AmafuApplicationTests
 		var exitCode = AmafuApplication.Run([flag], TestRuntime.Create(fixture.FullPath, output: output));
 
 		Assert.Equal(0, exitCode);
-		Assert.Equal("amafu v4.7.5", output.ToString().Trim());
+		Assert.Equal("amafu v4.7.6", output.ToString().Trim());
 	}
 
 	[Fact]

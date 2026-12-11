@@ -32,6 +32,7 @@ public sealed class ConfigurationListingTests
 	[InlineData("list order OneDrive", "1")]
 	[InlineData("list order iClouddrive", "4")]
 	[InlineData("list order Missing", "0")]
+	[InlineData("list live-data", "OneDrive")]
 	[InlineData("list order Custom", "0")]
 	[InlineData("list observer Mzansi", "rsb@Mzansi")]
 	[InlineData("list observer ingwe", "rsb@ingwe")]
@@ -60,8 +61,8 @@ public sealed class ConfigurationListingTests
 	}
 
 	[Theory]
-	[InlineData("test", "TestCloud")]
-	[InlineData("live", "LiveCloud")]
+	[InlineData("test", "TestDataCloud")]
+	[InlineData("live", "LiveDataCloud")]
 	public void RoleQueries_MatchTheCurrentUsersConfiguration(string role, string setting)
 	{
 		var output = new StringWriter();
@@ -69,11 +70,11 @@ public sealed class ConfigurationListingTests
 		var runtime = AmafuRuntime.FromEnvironment() with { Output = output, Error = error };
 		Assert.SkipWhen(runtime.IsElevated || !File.Exists(runtime.ConfigurationFile), "Requires an ordinary user with a RAIkeep configuration.");
 		var document = new ConfigurationDocument(File.ReadAllText(runtime.ConfigurationFile));
-		var declared = document.OptionalSetting(setting);
+		var declared = document.RoleProvider(setting);
 		Assert.Equal(declared is null ? 4 : 0, AmafuApplication.Run(["list", role], runtime));
 		Assert.Equal(declared is null ? "" : declared + Environment.NewLine, output.ToString());
 
-		var provider = declared ?? (role == "live" ? document.Order(required: false).FirstOrDefault() : null);
+		var provider = declared;
 		output.GetStringBuilder().Clear();
 		Assert.Equal(provider is null ? 4 : 0, AmafuApplication.Run(["list", "cloud", role], runtime));
 		var path = output.ToString();
@@ -85,6 +86,38 @@ public sealed class ConfigurationListingTests
 			Assert.Equal(output.ToString(), path);
 			Assert.True(Path.IsPathFullyQualified(path.TrimEnd()));
 		}
+	}
+
+	[Theory]
+	[InlineData("live-data", "live")]
+	[InlineData("live", "live")]
+	[InlineData("live-media", "images")]
+	[InlineData("test-data", "data")]
+	[InlineData("test", "data")]
+	[InlineData("test-media", "media")]
+	public void FourRoleQueriesPrintProviderAndRoot(string role, string expected)
+	{
+		const string config = "{Cloud:{live:'~/live',images:'~/images',data:'~/data',media:'~/media'},LiveDataCloud:'live',LiveMediaCloud:'images',TestDataCloud:'data',TestMediaCloud:'media',LiveCloud:'Unmapped',TestCloud:42}";
+		using var home = new TestDirectory();
+		var output = new StringWriter();
+		var runtime = Runtime(home, output, new StringWriter(), config);
+		Assert.Equal(0, AmafuApplication.Run(["list", role], runtime));
+		Assert.Equal(expected, output.ToString().TrimEnd());
+		output.GetStringBuilder().Clear();
+		Assert.Equal(0, AmafuApplication.Run(["list", "cloud", role], runtime));
+		Assert.Equal(Path.Combine(home.FullPath, expected) + Path.DirectorySeparatorChar, output.ToString().TrimEnd());
+	}
+
+	[Theory]
+	[InlineData("live-data", "A")]
+	[InlineData("live", "A")]
+	public void LiveDataReadsLegacyDeclaration(string role, string expected)
+	{
+		using var home = new TestDirectory();
+		var output = new StringWriter();
+		var runtime = Runtime(home, output, new StringWriter(), "{Cloud:{A:'/a',B:'/b'},LiveCloud:'A',TestCloud:'B'}");
+		Assert.Equal(0, AmafuApplication.Run(["list", role], runtime));
+		Assert.Equal(expected + Environment.NewLine, output.ToString());
 	}
 
 	[Fact]
@@ -159,6 +192,11 @@ public sealed class ConfigurationListingTests
 	[InlineData("list cloud all", "{Cloud: {OneDrive: null}}")]
 	[InlineData("list observer Missing", Configuration)]
 	[InlineData("list cloud Missing", Configuration)]
+	[InlineData("list test", "{TestCloud:'B',Cloud:{B:'/b'}}")]
+	[InlineData("list cloud test-data", "{TestCloud:42,Cloud:{}}")]
+	[InlineData("list test-data", "{LiveDataCloud:'A',Cloud:{A:'/a'}}")]
+	[InlineData("list cloud test-media", "{LiveMediaCloud:'A',Cloud:{A:'/a'}}")]
+	[InlineData("list live-media", "{LiveMediaCloud:'Missing',Cloud:{}}")]
 	[InlineData("list temp", "{TempDir: 42}")]
 	[InlineData("list backup", "{}")]
 	[InlineData("list observer all", "{Observers:[{Name:'Mzansi'}]}")]
@@ -178,8 +216,8 @@ public sealed class ConfigurationListingTests
 	[Theory]
 	[InlineData("temp", "TempDir")]
 	[InlineData("backup", "LocalBackupDir")]
-	[InlineData("live", "LiveCloud")]
-	[InlineData("test", "TestCloud")]
+	[InlineData("live", "LiveDataCloud")]
+	[InlineData("test", "TestDataCloud")]
 	[InlineData("order", "1-based")]
 	[InlineData("cloud", "double-quoted")]
 	[InlineData("observer", "SSH target")]

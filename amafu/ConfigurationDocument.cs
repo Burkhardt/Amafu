@@ -33,7 +33,35 @@ internal sealed class ConfigurationDocument
 
 	internal string? OptionalSetting(string key) => root.Properties!.ContainsKey(key) ? Setting(key) : null;
 
-	internal string? LiveProvider() => OptionalSetting("LiveCloud") ?? Order(required: false).FirstOrDefault();
+	internal static string? RoleKey(string? selector) => selector switch
+	{
+		"live" or "live-data" => "LiveDataCloud",
+		"test" or "test-data" => "TestDataCloud",
+		"live-media" => "LiveMediaCloud",
+		"test-media" => "TestMediaCloud",
+		_ => null
+	};
+
+	internal string? RoleProvider(string key) => OptionalSetting(key) ?? (key switch
+	{
+		"LiveDataCloud" => OptionalSetting("LiveCloud") ?? Order(required: false).FirstOrDefault(),
+		_ => null
+	});
+
+	internal string RequireRole(string key)
+	{
+		ValidateRoles();
+		return RoleProvider(key) ?? throw new IOException($"{key} is unset.");
+	}
+
+	internal void ValidateRoles()
+	{
+		var roots = CloudPaths();
+		var liveKey = root.Properties!.ContainsKey("LiveDataCloud") ? "LiveDataCloud" : "LiveCloud";
+		foreach (var key in new[] { liveKey, "LiveMediaCloud", "TestDataCloud", "TestMediaCloud" })
+			if (OptionalSetting(key) is { } provider && !roots.ContainsKey(provider))
+				throw new IOException($"{key} must name a configured Cloud entry; got '{provider}'.");
+	}
 
 	internal string Setting(string key) => String(Required(key), key);
 

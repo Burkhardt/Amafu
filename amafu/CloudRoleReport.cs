@@ -11,16 +11,10 @@ internal sealed record CloudRoleReport(string? LiveCloud, string? TestCloud, IRe
 	internal static CloudRoleReport Evaluate(ConfigurationDocument document, string home)
 	{
 		var roots = document.CloudPaths();
-		foreach (var key in new[] { "LiveCloud", "TestCloud" })
-		{
-			var provider = document.OptionalSetting(key);
-			if (provider is not null && !roots.ContainsKey(provider))
-				throw new IOException($"{key} must name a configured Cloud entry; got '{provider}'. Configured Cloud entries: {string.Join(", ", roots.Keys)}");
-		}
-		var live = document.LiveProvider();
-		var test = document.OptionalSetting("TestCloud");
+		document.ValidateRoles();
+		var live = document.RoleProvider("LiveDataCloud");
+		var test = document.RoleProvider("TestDataCloud");
 		var warnings = new List<string>();
-		if (test is null && roots.Count > 1) warnings.Add("TestCloud is unset while multiple cloud roots are configured.");
 		if (test is not null && test == live) warnings.Add("TestCloud equals LiveCloud; test and live storage are not separated.");
 		if (test is not null && live is not null && roots.TryGetValue(live, out var liveRoot))
 		{

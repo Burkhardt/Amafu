@@ -61,9 +61,9 @@ internal static class CliHelp
 				("  amafu detect [--json] [--create-links] [--dry-run] [--onedrive-personal <folder>]", string.Empty, string.Empty),
 				("  amafu list temp", string.Empty, string.Empty),
 				("  amafu list backup", string.Empty, string.Empty),
-				("  amafu list <test|live>", string.Empty, string.Empty),
+				("  amafu list <live-data|live-media|test-data|test-media|live|test>", string.Empty, string.Empty),
 				("  amafu list order <provider|all>", string.Empty, string.Empty),
-				("  amafu list cloud <provider|test|live|all>", string.Empty, string.Empty),
+				("  amafu list cloud <provider|live-data|live-media|test-data|test-media|live|test|all>", string.Empty, string.Empty),
 				("  amafu list observer <name|all>", string.Empty, string.Empty),
 				("  amafu init [--dry-run] [-f|--force] [--create-links] [--onedrive-personal <folder>]", string.Empty, string.Empty),
 				("  amafu reconcile [--apply|--dry-run] [--onedrive-personal <folder>]", string.Empty, string.Empty),
@@ -88,10 +88,10 @@ internal static class CliHelp
 					("Example", InfoIcon.ToString(), $"'amafu list {selector}' prints only the path and a newline")]);
 			return;
 		}
-		if (selector is "test" or "live")
+		if (ConfigurationDocument.RoleKey(selector) is { } role)
 		{
 			WriteSyntax(output, $"amafu list {selector}");
-			WriteRows(output, width, [(selector == "test" ? "TestCloud" : "LiveCloud", InfoIcon.ToString(), "print the explicitly configured provider name")]);
+			WriteRows(output, width, [(role, InfoIcon.ToString(), "print the resolved provider name; an unset role returns a nonzero status")]);
 			return;
 		}
 		if (selector == "order")
@@ -105,11 +105,12 @@ internal static class CliHelp
 		}
 		if (selector == "cloud")
 		{
-			WriteSyntax(output, "amafu list cloud <provider|test|live|all>");
+			WriteSyntax(output, "amafu list cloud <provider|live-data|live-media|test-data|test-media|live|test|all>");
 			WriteRows(output, width,
 				[("<provider>", FolderIcon.ToString(), "print only its configured absolute directory path; expand ~ and retain a trailing separator"),
-					("test", FolderIcon.ToString(), "print the configured TestCloud directory"),
-					("live", FolderIcon.ToString(), "print the LiveCloud directory, falling back to the first provider in DefaultCloudOrder"),
+					("test-data|test", FolderIcon.ToString(), "print the TestDataCloud directory"),
+					("test-media|live-media", FolderIcon.ToString(), "print the explicitly configured media root"),
+					("live-data|live", FolderIcon.ToString(), "print the LiveDataCloud directory (legacy LiveCloud, then the first provider in DefaultCloudOrder)"),
 					("all", FolderIcon.ToString(), "list each provider badge at the left margin, then its double-quoted path on a new line with one leading tab"),
 					("Example", InfoIcon.ToString(), "'amafu list cloud all' shows every configured cloud without checking or creating directories")]);
 			return;
@@ -123,13 +124,13 @@ internal static class CliHelp
 					("Example", InfoIcon.ToString(), "'amafu list observer Mzansi' prints the configured target, for example 'rsb@Mzansi'")]);
 			return;
 		}
-		WriteSyntax(output, "amafu list <temp|backup|test|live|order|cloud|observer>");
+		WriteSyntax(output, "amafu list <temp|backup|live-data|live-media|test-data|test-media|live|test|order|cloud|observer>");
 		WriteRows(output, width,
 			[("temp", FolderIcon.ToString(), "print the expanded TempDir path"),
 				("backup", FolderIcon.ToString(), "print the expanded LocalBackupDir path"),
-				("test|live", InfoIcon.ToString(), "print the configured TestCloud or LiveCloud provider name"),
+				("live-data|live-media|test-data|test-media|live|test", InfoIcon.ToString(), "print a role’s provider name; live and test are aliases for the data roles"),
 				("order <provider|all>", InfoIcon.ToString(), "print a 1-based position (0 if unlisted), or the ordered provider collection"),
-				("cloud <provider|test|live|all>", FolderIcon.ToString(), "print a configured path, or the provider/path table"),
+				("cloud <provider|live-data|live-media|test-data|test-media|live|test|all>", FolderIcon.ToString(), "print a configured path, or the provider/path table"),
 				("observer <name|all>", InfoIcon.ToString(), "print an SSH target, or the observer/target table"),
 				("-h, --help", HelpIcon.ToString(), "use 'amafu list order -h', or another selector, for detailed help")]);
 	}
