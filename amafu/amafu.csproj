@@ -17,7 +17,7 @@
 		<PackageReleaseNotes>List TestCloud and LiveCloud provider names and resolve their configured directory paths.</PackageReleaseNotes>
 		<PackageTags>raikeep;cloud;configuration;cli;tool;nativeaot</PackageTags>
 		<OutputType>Exe</OutputType>
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFramework>net11.0</TargetFramework>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<IsPackable>true</IsPackable>
