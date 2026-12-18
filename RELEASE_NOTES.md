@@ -1,12 +1,10 @@
-## 4.9.0
+## 5.0.0
 
-- Release version: `4.9.0`
-- Coordination tag: `v4.9.0`
+- Release version: `5.0.0`
+- Coordination tag: `v5.0.0`
 
 ### Highlights
-- Release version: 4.9.0
-- Coordination tag: v4.9.0
-- Aligned with RAIkeep synchronized 4.9.0 line.
+- Install the .NET 11 runtime before upgrading the amafu cloud configuration CLI.
 
 ### Coordinated Dependencies
-- Aligned with RAIkeep synchronized `4.9.0` line.
+- Aligned with RAIkeep synchronized `5.0.0` line.
