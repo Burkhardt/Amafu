@@ -7,11 +7,11 @@ macOS paths such as `~/Library/CloudStorage/GoogleDrive-…/My Drive/`.
 
 Cloud detection is supported on macOS and Linux. Commands do not move cloud data.
 
-## Amafu v5.0.0
+## Amafu v5.0.1
 
-Amafu 5.0.0 requires .NET 11. Starting with 5.0.1, the standalone tool supports both .NET 10 and .NET 11.
+Amafu 5.0.1 supports both .NET 10 and .NET 11 frameworks with native macOS binaries requiring minimum macOS 14.0.
 
-Latest release notes: [Amafu 5.0.0 release notes](https://github.com/Burkhardt/RAIkeep/blob/main/doc/releases/v5.x/Amafu_RELEASE_NOTES_5.x.md#500).
+Latest release notes: [Amafu 5.0.1 release notes](https://github.com/Burkhardt/RAIkeep/blob/main/doc/releases/v5.x/Amafu_RELEASE_NOTES_5.x.md#501).
 
 ## Previous Versions
 
@@ -127,7 +127,7 @@ Installs the matching macOS or Linux native release binary in `/usr/local/bin`.
 It requires `curl`, `unzip`, and administrator permission.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | sudo bash -s -- native 5.0.0
+curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | sudo bash -s -- native 5.0.1
 ```
 
 #### .NET global tool
@@ -136,7 +136,7 @@ Installs the Amafu tool for the current user in the normal .NET global-tools
 location. Use this when that directory is already on your `PATH`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | bash -s -- global 5.0.0
+curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | bash -s -- global 5.0.1
 ```
 
 #### .NET tool in `/usr/local/bin`
@@ -145,7 +145,7 @@ Installs the Amafu tool in `/usr/local/bin`, avoiding a per-user tool directory
 on `PATH`. It requires .NET and administrator permission.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | sudo bash -s -- system 5.0.0
+curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | sudo bash -s -- system 5.0.1
 ```
 
 Do not run `amafu` itself with `sudo`; it should use the ordinary user's cloud
