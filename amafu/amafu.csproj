@@ -14,17 +14,18 @@
 		<RepositoryUrl>https://github.com/Burkhardt/Amafu.git</RepositoryUrl>
 		<RepositoryType>git</RepositoryType>
 		<PublishRepositoryUrl>true</PublishRepositoryUrl>
-		<PackageReleaseNotes>List TestCloud and LiveCloud provider names and resolve their configured directory paths.</PackageReleaseNotes>
+		<PackageReleaseNotes>Discover SyncRoot and split Dropbox roots, report four cloud roles and run on .NET 10 or 11.</PackageReleaseNotes>
 		<PackageTags>raikeep;cloud;configuration;cli;tool;nativeaot</PackageTags>
 		<OutputType>Exe</OutputType>
-		<TargetFramework>net11.0</TargetFramework>
+		<TargetFrameworks>net10.0;net11.0</TargetFrameworks>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<IsPackable>true</IsPackable>
 		<PackAsTool>true</PackAsTool>
 		<ToolCommandName>amafu</ToolCommandName>
 		<PackageOutputPath>../artifacts/nuget</PackageOutputPath>
-		<PublishAot>true</PublishAot>
+		<!-- Only the RID-specific publish job opts into NativeAOT. -->
+		<PublishAot Condition="'$(TargetFramework)' != '' and '$(RuntimeIdentifier)' != '' and '$(NativeRelease)' == 'true'">true</PublishAot>
 		<InvariantGlobalization>true</InvariantGlobalization>
 		<StripSymbols>true</StripSymbols>
 		<OptimizationPreference>Size</OptimizationPreference>

@@ -21,13 +21,14 @@ internal static class CloudConfigurationReconciler
 		foreach (var (name, value) in original)
 		{
 			var root = Expand(value, runtime);
-			if (Directory.Exists(root) && AllowedName(name)) targets.Add(name, CloudStorageDetector.CanonicalDirectory(root));
+			if (Directory.Exists(root) && CloudStorageDetector.AllowedName(name)) targets.Add(name, CloudStorageDetector.CanonicalDirectory(root));
 			else runtime.Output.WriteLine($"Retain {name}: {value} (not an available supported shortcut target)");
 		}
 		foreach (var provider in detected)
 		{
 			var root = CloudStorageDetector.CanonicalDirectory(provider.RootPath);
-			if (targets.TryGetValue(provider.Name, out var existing) && existing != root && provider.Name != "OneDrive")
+			if (targets.TryGetValue(provider.Name, out var existing) && existing != root && provider.Name != "OneDrive"
+				&& !(CloudStorageDetector.IsRoleRoot(provider.Name) && provider.RootPath == CloudStorageLinks.AliasPath(runtime.HomeDirectory, provider.Name)))
 				throw new IOException($"Configured '{provider.Name}' points to '{existing}', but discovery found '{root}'. Resolve the conflict before applying.");
 			targets[provider.Name] = root;
 			if (!original.ContainsKey(provider.Name) && knownRoots.Add(root)) addedNames.Add(provider.Name);
@@ -60,7 +61,7 @@ internal static class CloudConfigurationReconciler
 			return;
 		}
 		if (payload == source && !repoint && providers.All(provider =>
-			new DirectoryInfo(CloudStorageLinks.AliasPath(runtime.HomeDirectory, provider.Name)).LinkTarget is not null))
+			Directory.Exists(CloudStorageLinks.AliasPath(runtime.HomeDirectory, provider.Name))))
 		{
 			runtime.Output.WriteLine("Configuration and shortcuts are already reconciled; no changes were needed.");
 			return;
@@ -93,8 +94,4 @@ internal static class CloudConfigurationReconciler
 
 	private static string Expand(string path, AmafuRuntime runtime) => Path.GetFullPath(
 		path.StartsWith("~/", StringComparison.Ordinal) ? Path.Combine(runtime.HomeDirectory, path[2..]) : path);
-
-	private static bool AllowedName(string name) => new[] { "OneDrive", "GoogleDrive", "Dropbox", "ICloudDrive" }
-		.Any(prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-		&& System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[A-Za-z0-9_-]+\z");
 }

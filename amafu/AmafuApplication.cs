@@ -70,7 +70,7 @@ internal static class AmafuApplication
 			}
 		}
 
-		var roles = CloudRoleReport.Read(runtime);
+		var roles = CloudRoleReport.Read(runtime, result.Providers);
 		foreach (var warning in roles.Warnings) runtime.Error.WriteLine($"Warning: {warning}");
 		if (Contains(args, "--json"))
 		{
@@ -120,7 +120,7 @@ internal static class AmafuApplication
 			result.Providers.Select(provider => createLinks && !UsesCleanCloudStoragePath(provider.RootPath, runtime.HomeDirectory)
 				? provider with { RootPath = CloudStorageLinks.AliasPath(runtime.HomeDirectory, provider.Name) }
 				: provider).ToArray());
-		var payload = AmafuConfigurationRenderer.Render(configuration);
+		var payload = AmafuConfigurationRenderer.Render(configuration, CloudRoleReport.Discover(result.Providers));
 
 		if (Contains(args, "--dry-run"))
 		{

@@ -122,5 +122,151 @@ public sealed class ReconciliationTests
 		Assert.Contains("DefaultCloudOrder", result);
 		Assert.Throws<IOException>(() => new ConfigurationDocument("{Cloud:{},Cloud:{}}"));
 	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void RoleShortcutsWinAcrossInitAndReconcile(bool mac)
+	{
+		if (OperatingSystem.IsWindows()) Assert.Skip("Symlinks require Windows developer mode.");
+		using var home = new TestDirectory();
+		var runtime = TestRuntime.Create(home.FullPath, mac ? AmafuPlatform.MacOS : AmafuPlatform.Linux);
+		var external = home.CreateDirectory("Volumes", "8TBRAID1", "SyncRootMedia");
+		var shortcut = Path.Combine(home.CreateDirectory(".CloudStorage"), "SyncRootMedia");
+		Directory.CreateSymbolicLink(shortcut, external);
+		home.CreateDirectory("ServerData", "SyncRootMedia");
+		home.CreateDirectory("ServerData", "SyncRootData");
+		home.CreateDirectory("Library", "CloudStorage", "OneDrive");
+		foreach (var name in new[] { "DropboxData", "DropboxMedia" })
+			if (mac) home.CreateDirectory("Library", "CloudStorage", "Dropbox-Personal", name);
+			else home.CreateDirectory("ServerData", name);
+
+		Assert.Equal(0, AmafuApplication.Run(["detect", "--json"], runtime));
+		using var report = System.Text.Json.JsonDocument.Parse(runtime.Output.ToString()!);
+		var roles = new Dictionary<string, string> {
+			["LiveDataCloud"] = "SyncRootData", ["LiveMediaCloud"] = "SyncRootMedia",
+			["TestDataCloud"] = "DropboxData", ["TestMediaCloud"] = "DropboxMedia"
+		};
+		foreach (var (key, value) in roles) Assert.Equal(value, report.RootElement.GetProperty(key).GetString());
+		Assert.Equal(0, AmafuApplication.Run(["init", "--create-links"], runtime));
+		Assert.Equal(external, new DirectoryInfo(shortcut).LinkTarget);
+		void Verify()
+		{
+			var doc = new ConfigurationDocument(File.ReadAllText(runtime.ConfigurationFile));
+			Assert.Equal(["SyncRootData", "SyncRootMedia"], doc.Order().Take(2));
+			Assert.Equal("~/.CloudStorage/SyncRootMedia/", doc.CloudPaths()["SyncRootMedia"]);
+			foreach (var (key, value) in roles) Assert.Equal(value, doc.Setting(key));
+			Assert.Equal(external, new DirectoryInfo(shortcut).LinkTarget);
+		}
+		Verify();
+		Assert.Equal(0, AmafuApplication.Run(["reconcile", "--apply"], runtime));
+		Verify();
+		var first = File.ReadAllText(runtime.ConfigurationFile);
+		Assert.Equal(0, AmafuApplication.Run(["reconcile", "--apply"], runtime));
+		Assert.Equal(first, File.ReadAllText(runtime.ConfigurationFile));
+	}
+
+	[Fact]
+	public void ReconcilePreservesCustomRolesAndFillsOnlyMissingLiveRoles()
+	{
+		if (OperatingSystem.IsWindows()) Assert.Skip("Symlinks require Windows developer mode.");
+		using var home = new TestDirectory();
+		var runtime = TestRuntime.Create(home.FullPath);
+		home.CreateDirectory(".config");
+		foreach (var name in new[] { "SyncRootData", "SyncRootMedia", "DropboxData", "DropboxMedia" })
+			home.CreateDirectory("ServerData", name);
+		File.WriteAllText(runtime.ConfigurationFile, """
+			{Cloud:{Personal:'~/personal/', Archive:'~/archive/'}, DefaultCloudOrder:['Personal'],
+			 LiveDataCloud:'Personal', TestMediaCloud:'Archive', TestCloud:'ignored'}
+			""");
+		Assert.Equal(0, AmafuApplication.Run(["reconcile", "--apply"], runtime));
+		var doc = new ConfigurationDocument(File.ReadAllText(runtime.ConfigurationFile));
+		Assert.Equal("Personal", doc.Setting("LiveDataCloud"));
+		Assert.Equal("SyncRootMedia", doc.Setting("LiveMediaCloud"));
+		Assert.Equal("Archive", doc.Setting("TestMediaCloud"));
+		Assert.Null(doc.OptionalSetting("TestDataCloud"));
+		Assert.Equal(["SyncRootData", "SyncRootMedia", "Personal"], doc.Order().Take(3));
+	}
+
+	[Fact]
+	public void ExistingExternalLinkOverridesOlderConfiguredPathWithoutRepointing()
+	{
+		if (OperatingSystem.IsWindows()) Assert.Skip("Symlinks require Windows developer mode.");
+		using var home = new TestDirectory();
+		var runtime = TestRuntime.Create(home.FullPath);
+		home.CreateDirectory("Library", "CloudStorage", "SyncRootMedia");
+		var external = home.CreateDirectory("Volumes", "HDD5", "SyncRootMedia");
+		var link = Path.Combine(home.CreateDirectory(".CloudStorage"), "SyncRootMedia");
+		Directory.CreateSymbolicLink(link, external);
+		Configure(home, "{SyncRootMedia:'~/Library/CloudStorage/SyncRootMedia/'}", "[]");
+		Assert.Equal(0, AmafuApplication.Run(["reconcile", "--apply"], runtime));
+		Assert.Equal(external, new DirectoryInfo(link).LinkTarget);
+		Assert.Equal("~/.CloudStorage/SyncRootMedia/", new ConfigurationDocument(File.ReadAllText(runtime.ConfigurationFile)).CloudPaths()["SyncRootMedia"]);
+	}
+
+	[Fact]
+	public void PersonalDrivesDoNotImplyRolesAndLegacyDropboxNeedsConfirmedData()
+	{
+		using var home = new TestDirectory();
+		var runtime = TestRuntime.Create(home.FullPath);
+		foreach (var vendor in new[] { "OneDrive", "ICloudDrive", "GoogleDrive", "Dropbox" })
+			home.CreateDirectory("Library", "CloudStorage", vendor);
+		Assert.Equal(0, AmafuApplication.Run(["init"], runtime));
+		var doc = new ConfigurationDocument(File.ReadAllText(runtime.ConfigurationFile));
+		foreach (var key in new[] { "LiveDataCloud", "LiveMediaCloud", "TestDataCloud", "TestMediaCloud" })
+			Assert.Null(doc.OptionalSetting(key));
+		var report = CloudRoleReport.Read(runtime, CloudStorageDetector.Detect(runtime).Providers);
+		Assert.Null(report.LiveCloud);
+		Assert.Null(report.TestCloud);
+		using var legacy = new TestDirectory();
+		legacy.CreateDirectory("Library", "CloudStorage", "Dropbox", "DropboxData");
+		var old = TestRuntime.Create(legacy.FullPath);
+		Assert.Equal(0, AmafuApplication.Run(["init"], old));
+		Assert.Equal("Dropbox", new ConfigurationDocument(File.ReadAllText(old.ConfigurationFile)).Setting("TestDataCloud"));
+	}
+
+	[Fact]
+	public void StandardMacLocationsAndDuplicatedGoogleAliasesRespectUserChoice()
+	{
+		if (OperatingSystem.IsWindows()) Assert.Skip("Symlinks require Windows developer mode.");
+		using var home = new TestDirectory();
+		var data = home.CreateDirectory("Library", "CloudStorage", "SyncRootData");
+		home.CreateDirectory("ServerData", "SyncRootData");
+		var media = home.CreateDirectory("Shared", "ServerData", "SyncRootMedia");
+		var google = home.CreateDirectory("Shared", "ServerData", "GDriveData");
+		home.CreateDirectory("Library", "CloudStorage", "GoogleDrive-rainer@example.org", "My Drive");
+		foreach (var alias in new[] { "GoogleDrive", "GoogleDriveRainer" })
+			Directory.CreateSymbolicLink(Path.Combine(home.CreateDirectory(".CloudStorage"), alias), google);
+		var runtime = TestRuntime.Create(home.FullPath);
+		var providers = CloudStorageDetector.Detect(runtime).Providers;
+		Assert.Equal([data, media], providers.Take(2).Select(p => p.RootPath));
+		Assert.Equal(0, AmafuApplication.Run(["init", "--create-links"], runtime));
+		Assert.Equal(0, AmafuApplication.Run(["reconcile"], runtime));
+	}
+
+	[Fact]
+	public void LinuxConfigurationWinsOverServerFallbackAndExplicitRolesSurvive()
+	{
+		using var home = new TestDirectory();
+		var runtime = TestRuntime.Create(home.FullPath, AmafuPlatform.Linux);
+		var configured = home.CreateDirectory("mounted", "data");
+		home.CreateDirectory("ServerData", "SyncRootData");
+		home.CreateDirectory("ServerData", "SyncRootMedia");
+		home.CreateDirectory(".config");
+		File.WriteAllText(runtime.ConfigurationFile, """
+			{Cloud:{SyncRootData:'~/mounted/data',A:'~/a',B:'~/b',C:'~/c',D:'~/d'},
+			 LiveDataCloud:'A', LiveMediaCloud:'B', TestDataCloud:'C', TestMediaCloud:'D'}
+			""");
+		var providers = CloudStorageDetector.Detect(runtime).Providers;
+		Assert.Equal(configured, providers.First(p => p.Name == "SyncRootData").RootPath);
+		Assert.Equal(0, AmafuApplication.Run(["detect", "--json"], runtime));
+		using var json = System.Text.Json.JsonDocument.Parse(runtime.Output.ToString()!);
+		var keys = new[] { "LiveDataCloud", "LiveMediaCloud", "TestDataCloud", "TestMediaCloud" };
+		Assert.Equal(["A", "B", "C", "D"], keys.Select(k => json.RootElement.GetProperty(k).GetString()));
+		Assert.Equal(0, AmafuApplication.Run(["reconcile"], runtime));
+		var preview = runtime.Output.ToString()!;
+		foreach (var setting in new[] { "LiveDataCloud:'A'", "LiveMediaCloud:'B'", "TestDataCloud:'C'", "TestMediaCloud:'D'" })
+			Assert.Contains(setting, preview);
+	}
 }
 #pragma warning restore RAI001, RAI002, RAI003

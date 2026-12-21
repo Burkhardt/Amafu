@@ -4,13 +4,22 @@ namespace Amafu;
 
 internal static class AmafuConfigurationRenderer
 {
-	internal static string Render(AmafuConfiguration configuration)
+	internal static string Render(AmafuConfiguration configuration, CloudRoleReport? roles = null)
 	{
 		var builder = new StringBuilder();
 		builder.AppendLine("{");
 		builder.AppendLine("  TempDir: \"~/temp/\",");
 		builder.AppendLine("  LocalBackupDir: \"~/backup/\",");
 		builder.AppendLine("  SyncPropagationDelayMs: 10000,");
+		roles ??= CloudRoleReport.Discover(configuration.Providers);
+		void Role(string key, string? value)
+		{
+			if (value is not null) builder.AppendLine($"  {key}: {JsonString(value)},");
+		}
+		Role("LiveDataCloud", roles.LiveCloud);
+		Role("LiveMediaCloud", roles.LiveMediaCloud);
+		Role("TestDataCloud", roles.TestCloud);
+		Role("TestMediaCloud", roles.TestMediaCloud);
 		builder.AppendLine("  DefaultCloudOrder: [");
 		if (configuration.Providers.Count == 0)
 		{
@@ -60,12 +69,14 @@ internal static class AmafuConfigurationRenderer
 	{
 		var builder = new StringBuilder();
 		builder.AppendLine("{");
-		if (roles is not null)
-		{
-			builder.AppendLine("  \"LiveCloud\": " + JsonString(roles.LiveCloud) + ",");
-			builder.AppendLine("  \"TestCloud\": " + JsonString(roles.TestCloud) + ",");
-			builder.AppendLine("  \"warnings\": " + ("[" + string.Join(",", roles.Warnings.Select(JsonString)) + "]") + ",");
-		}
+		roles ??= CloudRoleReport.Discover(result.Providers);
+		builder.AppendLine("  \"LiveDataCloud\": " + JsonString(roles.LiveCloud) + ",");
+		builder.AppendLine("  \"LiveMediaCloud\": " + JsonString(roles.LiveMediaCloud) + ",");
+		builder.AppendLine("  \"TestDataCloud\": " + JsonString(roles.TestCloud) + ",");
+		builder.AppendLine("  \"TestMediaCloud\": " + JsonString(roles.TestMediaCloud) + ",");
+		builder.AppendLine("  \"LiveCloud\": " + JsonString(roles.LiveCloud) + ",");
+		builder.AppendLine("  \"TestCloud\": " + JsonString(roles.TestCloud) + ",");
+		builder.AppendLine("  \"warnings\": " + ("[" + string.Join(",", roles.Warnings.Select(JsonString)) + "]") + ",");
 		builder.AppendLine("  \"providers\": [");
 		for (var index = 0; index < result.Providers.Count; index++)
 		{

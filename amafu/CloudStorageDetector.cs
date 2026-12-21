@@ -7,6 +7,8 @@ internal static class CloudStorageDetector
 		var providers = new List<DetectedCloudProvider>();
 		var checkedPaths = new List<string>();
 
+		if (runtime.Platform is AmafuPlatform.MacOS or AmafuPlatform.Linux)
+			DiscoverRoleRoots(runtime, providers, checkedPaths);
 		if (runtime.Platform == AmafuPlatform.Linux)
 			return DetectLinux(runtime, providers, checkedPaths);
 		if (runtime.Platform != AmafuPlatform.MacOS)
@@ -54,7 +56,7 @@ internal static class CloudStorageDetector
 				"OneDriveData", "OneDrive", account);
 		}
 
-		if (!HasProvider(providers, "Dropbox"))
+		if (!HasProvider(providers, "Dropbox") && !HasProvider(providers, "DropboxData") && !HasProvider(providers, "DropboxMedia"))
 			AddFirstExisting(
 				providers,
 				checkedPaths,
@@ -75,7 +77,11 @@ internal static class CloudStorageDetector
 			var email = Path.GetFileName(root)[12..];
 			var first = email.Split(['.', '@'])[0];
 			var name = "GoogleDrive" + ShortName(first, root);
-			if (HasCleanProvider(providers, name, runtime.HomeDirectory)) continue;
+			// Deduplication may have retained GoogleDrive instead of the account alias.
+			// The user's existing alias still reserves its name.
+			var alias = Path.Combine(cleanCloudStorage, name);
+			if (DirectoryExists(alias) && providers.Any(p => p.Provider == "GoogleDrive"
+				&& CanonicalDirectory(p.RootPath) == CanonicalDirectory(alias))) continue;
 			AddAccount(providers, checkedPaths, name,
 				Path.Combine(root, "My Drive"), "GDriveData", "GoogleDrive", email);
 		}
@@ -95,7 +101,8 @@ internal static class CloudStorageDetector
 				"ICloudDriveData");
 
 		return new CloudDetectionResult(providers
-			.OrderBy(p => p.Provider == "OneDrive" && p.Account == "Personal" ? 0 : 1)
+			.OrderBy(p => Priority(p.Name))
+			.ThenBy(p => p.Provider == "OneDrive" && p.Account == "Personal" ? 0 : 1)
 			.ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
 			.ThenBy(p => p.RootPath, StringComparer.Ordinal).ToArray(), DistinctPaths(checkedPaths));
 	}
@@ -150,13 +157,77 @@ internal static class CloudStorageDetector
 				AddLinuxRoot(providers, checkedPaths, name, candidate, name);
 		}
 		return new CloudDetectionResult(providers
-			.OrderBy(p => p.Name == "OneDrive" ? 0 : 1)
+			.OrderBy(p => Priority(p.Name))
+			.ThenBy(p => p.Name == "OneDrive" ? 0 : 1)
 			.ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
 			.ThenBy(p => p.RootPath, StringComparer.Ordinal).ToArray(), DistinctPaths(checkedPaths));
 	}
 
+	internal static int Priority(string name) => name switch
+	{
+		"SyncRootData" => 0,
+		"SyncRootMedia" => 1,
+		_ => 2
+	};
+
+	internal static bool IsRoleRoot(string name) => name is "SyncRootData" or "SyncRootMedia" or "DropboxData" or "DropboxMedia";
+
+	internal static bool AllowedName(string name) => ProviderFamily(name) is not null
+		&& System.Text.RegularExpressions.Regex.IsMatch(name, @"\A[A-Za-z0-9_-]+\z");
+
+	private static void DiscoverRoleRoots(AmafuRuntime runtime, List<DetectedCloudProvider> providers, List<string> checkedPaths)
+	{
+		var home = runtime.HomeDirectory;
+		var mac = runtime.Platform == AmafuPlatform.MacOS;
+		var library = Path.Combine(home, "Library", "CloudStorage");
+		var server = Path.Combine(home, "ServerData");
+		var shared = mac ? runtime.SharedServerDataDirectory : runtime.LinuxServerDataDirectory;
+		string[] names = ["SyncRootData", "SyncRootMedia", "DropboxData", "DropboxMedia"];
+		void TryRoot(string name, string path)
+		{
+			if (!HasProvider(providers, name))
+				AddShortcutIfExisting(providers, checkedPaths, name, path, ProviderFamily(name)!, null);
+		}
+		foreach (var name in names)
+			TryRoot(name, CloudStorageLinks.AliasPath(home, name));
+
+		if (File.Exists(runtime.ConfigurationFile))
+		{
+			var source = File.ReadAllText(runtime.ConfigurationFile);
+			// Discovery can still preview a fresh init over a damaged macOS config.
+			// Reconcile and role reporting parse the original strictly before use.
+			Dictionary<string, string> configured;
+			try { configured = new ConfigurationDocument(source).CloudPaths(); }
+			catch (IOException) when (mac) { configured = []; }
+			foreach (var (name, value) in configured)
+			{
+				if (!IsRoleRoot(name) && name != "Dropbox") continue;
+				if (name == "Dropbox" && Directory.Exists(CloudStorageLinks.AliasPath(home, name))) continue;
+				var path = value.StartsWith("~/", StringComparison.Ordinal) ? Path.Combine(home, value[2..]) : value;
+				if (Path.IsPathFullyQualified(path)) TryRoot(name, path);
+			}
+		}
+		foreach (var name in new[] { "SyncRootData", "SyncRootMedia" })
+		{
+			if (mac) TryRoot(name, Path.Combine(library, name));
+			TryRoot(name, Path.Combine(server, name));
+			TryRoot(name, Path.Combine(shared, name));
+		}
+		// Keep the legacy single Dropbox alias for a data-only vendor installation.
+		var accounts = mac && (!HasProvider(providers, "DropboxData") || !HasProvider(providers, "DropboxMedia"))
+			? EnumerateDirectories(library, "Dropbox*", checkedPaths).ToArray() : [];
+		foreach (var name in new[] { "DropboxMedia", "DropboxData" })
+		{
+			if (name == "DropboxMedia" || HasProvider(providers, "DropboxMedia"))
+				foreach (var account in accounts) TryRoot(name, Path.Combine(account, name));
+			TryRoot(name, Path.Combine(server, name));
+			if (!mac && (name == "DropboxMedia" || HasProvider(providers, "DropboxMedia")))
+				TryRoot(name, Path.Combine(shared, name));
+		}
+	}
+
 	private static string? ProviderFamily(string name)
-		=> new[] { "OneDrive", "Dropbox", "GoogleDrive", "ICloudDrive" }
+		=> name is "SyncRootData" or "SyncRootMedia" ? "SyncRoot" : new[] { "OneDrive", "Dropbox", "GoogleDrive", "ICloudDrive" }
 			.FirstOrDefault(family => name.StartsWith(family, StringComparison.OrdinalIgnoreCase));
 
 	private static void AddLinuxRoot(List<DetectedCloudProvider> providers, List<string> checkedPaths,
@@ -172,20 +243,6 @@ internal static class CloudStorageDetector
 
 	private static bool HasProvider(IEnumerable<DetectedCloudProvider> providers, string name)
 		=> providers.Any(provider => string.Equals(provider.Name, name, StringComparison.OrdinalIgnoreCase));
-
-	private static bool HasCleanProvider(IEnumerable<DetectedCloudProvider> providers, string name, string homeDirectory)
-		=> providers.Any(provider => string.Equals(provider.Name, name, StringComparison.OrdinalIgnoreCase)
-			&& IsCleanCloudStoragePath(provider.RootPath, homeDirectory));
-
-	private static bool IsCleanCloudStoragePath(string path, string homeDirectory)
-	{
-		var cleanRoot = Path.GetFullPath(Path.Combine(homeDirectory, ".CloudStorage"));
-		var parent = Path.GetDirectoryName(Path.GetFullPath(path));
-		return string.Equals(
-			Path.TrimEndingDirectorySeparator(parent ?? string.Empty),
-			Path.TrimEndingDirectorySeparator(cleanRoot),
-			StringComparison.Ordinal);
-	}
 
 	private static void AddFirstShortcutExisting(
 		ICollection<DetectedCloudProvider> providers,

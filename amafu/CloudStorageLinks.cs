@@ -39,10 +39,7 @@ internal static class CloudStorageLinks
 	/// <returns>True when an existing shortcut already points to this root.</returns>
 	private static bool Validate(string homeDirectory, DetectedCloudProvider provider)
 	{
-		var validPrefixes = new[] { "OneDrive", "Dropbox", "GoogleDrive", "ICloudDrive" };
-		var isAllowed = validPrefixes.Any(prefix => provider.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-			&& System.Text.RegularExpressions.Regex.IsMatch(provider.Name, @"\A[A-Za-z0-9_-]+\z");
-		if (!isAllowed)
+		if (!CloudStorageDetector.AllowedName(provider.Name))
 			throw new IOException($"Unsupported cloud shortcut name '{provider.Name}'.");
 		if (!Directory.Exists(provider.RootPath))
 			throw new IOException($"Detected cloud directory '{provider.RootPath}' is no longer available.");
@@ -56,6 +53,8 @@ internal static class CloudStorageLinks
 				CloudStorageDetector.CanonicalDirectory(provider.RootPath), StringComparison.Ordinal)) return true;
 			throw new IOException($"Cloud shortcut '{alias}' already points to '{target}'. Existing links are never replaced.");
 		}
+		if (CloudStorageDetector.IsRoleRoot(provider.Name) && Directory.Exists(alias)
+			&& CloudStorageDetector.CanonicalDirectory(alias) == CloudStorageDetector.CanonicalDirectory(provider.RootPath)) return true;
 		if (Directory.Exists(alias) || File.Exists(alias))
 			throw new IOException($"Cloud shortcut '{alias}' is occupied by an existing file or directory. Nothing was replaced.");
 		return false;

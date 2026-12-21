@@ -20,7 +20,9 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "11.0.x"
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Validate coordinated version
         if: startsWith(github.ref, 'refs/tags/v')
@@ -44,6 +46,9 @@ jobs:
 
       - name: Pack
         run: dotnet pack amafu/amafu.csproj --configuration Release --no-build
+
+      - name: Verify both packaged tool targets
+        run: python3 scripts/check-tool-package.py artifacts/nuget/*.nupkg
 
       - name: NuGet login (Trusted Publishing)
         uses: NuGet/login@v1
@@ -97,6 +102,8 @@ jobs:
         run: |
           dotnet publish amafu/amafu.csproj `
             --configuration Release `
+            --framework net11.0 `
+            -p:NativeRelease=true `
             --runtime "${{ matrix.rid }}" `
             --self-contained true `
             --output "artifacts/native/${{ matrix.rid }}"

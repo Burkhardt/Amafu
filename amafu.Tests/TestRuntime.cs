@@ -21,6 +21,7 @@ internal static class TestRuntime
 			width,
 		output ?? new StringWriter(),
 		error ?? new StringWriter(),
-		linuxServerDataDirectory ?? Path.Combine(home, "srv", "ServerData"));
+		linuxServerDataDirectory ?? Path.Combine(home, "srv", "ServerData"),
+		Path.Combine(home, "Shared", "ServerData"));
 }
 #pragma warning restore RAI003

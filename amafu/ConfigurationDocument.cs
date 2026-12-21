@@ -128,13 +128,17 @@ internal sealed class ConfigurationDocument
 				throw new IOException("DefaultCloudOrder must be an array of strings.");
 			order.AddRange(defaults.Items.Select(item => item.Text!));
 		}
-		foreach (var name in addedNames)
+		foreach (var name in addedNames.Concat(paths.Keys.Where(name => CloudStorageDetector.Priority(name) < 2)))
 			if (!order.Contains(name, StringComparer.OrdinalIgnoreCase)) order.Add(name);
 		var updates = new Dictionary<string, string>
 		{
 			["Cloud"] = "{\n" + string.Join(",\n", cloudValues.Select(pair => "    " + Quote(pair.Key) + ": " + pair.Value)) + "\n  }",
-			["DefaultCloudOrder"] = "[" + string.Join(", ", order.Select(Quote)) + "]"
+			["DefaultCloudOrder"] = "[" + string.Join(", ", order.OrderBy(CloudStorageDetector.Priority).Select(Quote)) + "]"
 		};
+		if (paths.ContainsKey("SyncRootData") && !properties.ContainsKey("LiveDataCloud") && !properties.ContainsKey("LiveCloud"))
+			updates["LiveDataCloud"] = Quote("SyncRootData");
+		if (paths.ContainsKey("SyncRootMedia") && !properties.ContainsKey("LiveMediaCloud"))
+			updates["LiveMediaCloud"] = Quote("SyncRootMedia");
 		var replacements = new List<(int Start, int End, string Value)>();
 		var additions = new List<string>();
 		foreach (var (name, value) in updates)

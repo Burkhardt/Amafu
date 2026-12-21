@@ -10,7 +10,8 @@ internal sealed record AmafuRuntime(
 	int TerminalWidth,
 	TextWriter Output,
 	TextWriter Error,
-	string LinuxServerDataDirectory = "/srv/ServerData")
+	string LinuxServerDataDirectory = "/srv/ServerData",
+	string SharedServerDataDirectory = "/Users/Shared/ServerData")
 {
 	internal static AmafuRuntime FromEnvironment()
 	{

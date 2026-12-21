@@ -1,13 +1,32 @@
 namespace Amafu;
 
 /// <summary>Read-only role diagnostics in the standalone configuration bootstrapper.</summary>
-internal sealed record CloudRoleReport(string? LiveCloud, string? TestCloud, IReadOnlyList<string> Warnings)
+internal sealed record CloudRoleReport(string? LiveCloud, string? TestCloud, IReadOnlyList<string> Warnings,
+	string? LiveMediaCloud = null, string? TestMediaCloud = null)
 {
-	internal static CloudRoleReport Read(AmafuRuntime runtime)
+	internal static CloudRoleReport Discover(IReadOnlyList<DetectedCloudProvider> providers)
 	{
-		if (!File.Exists(runtime.ConfigurationFile)) return new(null, null, []);
-		return Evaluate(new ConfigurationDocument(File.ReadAllText(runtime.ConfigurationFile)), runtime.HomeDirectory);
+		string? Found(string name) => providers.FirstOrDefault(p => p.Name == name)?.Name;
+		var test = Found("DropboxData");
+		if (test is null && providers.FirstOrDefault(p => p.Name == "Dropbox") is { } legacy
+			&& Path.GetFileName(CloudStorageDetector.CanonicalDirectory(legacy.RootPath)) == "DropboxData")
+			test = legacy.Name;
+		return new(Found("SyncRootData"), test, [], Found("SyncRootMedia"), Found("DropboxMedia"));
 	}
+
+	internal static CloudRoleReport Read(AmafuRuntime runtime, IReadOnlyList<DetectedCloudProvider> providers)
+	{
+		var detected = Discover(providers);
+		if (!File.Exists(runtime.ConfigurationFile)) return detected;
+		var document = new ConfigurationDocument(File.ReadAllText(runtime.ConfigurationFile));
+		var configured = Evaluate(document, runtime.HomeDirectory);
+		// DefaultCloudOrder is a legacy lookup fallback, never evidence for a role.
+		return configured with {
+			LiveCloud = document.OptionalSetting("LiveDataCloud") ?? document.OptionalSetting("LiveCloud") ?? detected.LiveCloud,
+			LiveMediaCloud = configured.LiveMediaCloud ?? detected.LiveMediaCloud
+		};
+	}
+
 	internal static CloudRoleReport Evaluate(ConfigurationDocument document, string home)
 	{
 		var roots = document.CloudPaths();
@@ -26,6 +45,6 @@ internal sealed record CloudRoleReport(string? LiveCloud, string? TestCloud, IRe
 			if (l.StartsWith(t, comparison) || t.StartsWith(l, comparison))
 				warnings.Add("LiveCloud and TestCloud roots overlap: one is equal to or nested inside the other.");
 		}
-		return new(live, test, warnings);
+		return new(live, test, warnings, document.OptionalSetting("LiveMediaCloud"), document.OptionalSetting("TestMediaCloud"));
 	}
 }
