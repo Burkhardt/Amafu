@@ -7,11 +7,11 @@ macOS paths such as `~/Library/CloudStorage/GoogleDrive-…/My Drive/`.
 
 Cloud detection is supported on macOS and Linux. Commands do not move cloud data.
 
-## Amafu v5.1.3
+## Amafu v5.2.0
 
-Amafu release version 5.1.3 with coordination tag v5.1.3, aligned with the RAIkeep synchronized 5.1.3 line.
+Amafu release version 5.2.0 with coordination tag v5.2.0. Aligned with RAIkeep synchronized 5.2.0 line.
 
-Latest release notes: [Amafu 5.1.3 release notes](https://github.com/Burkhardt/RAIkeep/blob/main/doc/releases/v5.x/Amafu_RELEASE_NOTES_5.x.md#513).
+Latest release notes: [Amafu 5.2.0 release notes](https://github.com/Burkhardt/RAIkeep/blob/main/doc/releases/v5.x/Amafu_RELEASE_NOTES_5.x.md#520).
 
 ## Previous Versions
 
@@ -52,15 +52,15 @@ Choose the install or update command as appropriate.
 ```sh
 dotnet --version
 dotnet --list-runtimes
-dotnet tool install -g Amafu --version 5.1.3
+dotnet tool install -g Amafu --version 5.2.0
 # For an existing installation use this instead
-dotnet tool update -g Amafu --version 5.1.3
+dotnet tool update -g Amafu --version 5.2.0
 ```
 
 On Unix add `$HOME/.dotnet/tools` to PATH. From a RAIkeep checkout the equivalent
-installer choices are `bash scripts/InstallAmafu.sh global 5.1.3`,
-`sudo bash scripts/InstallAmafu.sh system 5.1.3` and
-`sudo bash scripts/InstallAmafu.sh native 5.1.3`. Pick one. System and native
+installer choices are `bash scripts/InstallAmafu.sh global 5.2.0`,
+`sudo bash scripts/InstallAmafu.sh system 5.2.0` and
+`sudo bash scripts/InstallAmafu.sh native 5.2.0`. Pick one. System and native
 both install into `/usr/local/bin`. Run Amafu as the ordinary user.
 
 ```sh
@@ -127,7 +127,7 @@ Installs the matching macOS or Linux native release binary in `/usr/local/bin`.
 It requires `curl`, `unzip`, and administrator permission.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | sudo bash -s -- native 5.1.3
+curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | sudo bash -s -- native 5.2.0
 ```
 
 #### .NET global tool
@@ -136,7 +136,7 @@ Installs the Amafu tool for the current user in the normal .NET global-tools
 location. Use this when that directory is already on your `PATH`.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | bash -s -- global 5.1.3
+curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | bash -s -- global 5.2.0
 ```
 
 #### .NET tool in `/usr/local/bin`
@@ -145,7 +145,7 @@ Installs the Amafu tool in `/usr/local/bin`, avoiding a per-user tool directory
 on `PATH`. It requires .NET and administrator permission.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | sudo bash -s -- system 5.1.3
+curl -fsSL https://raw.githubusercontent.com/Burkhardt/RAIkeep/main/scripts/InstallAmafu.sh | sudo bash -s -- system 5.2.0
 ```
 
 Do not run `amafu` itself with `sudo`; it should use the ordinary user's cloud
