@@ -1,12 +1,11 @@
-## 5.2.2
+## 5.2.3
 
-- Release version: `5.2.2`
-- Coordination tag: `v5.2.2`
+- Release version: `5.2.3`
+- Coordination tag: `v5.2.3`
 
 ### Highlights
-- Release version: `5.2.2`
-- Coordination tag: `v5.2.2`
-- Aligned with RAIkeep synchronized `5.2.2` line.
+- Amafu release notes updated to version 5.2.3 with coordination tag v5.2.3.
+- Aligned with RAIkeep synchronized 5.2.3 line.
 
 ### Coordinated Dependencies
-- Aligned with RAIkeep synchronized `5.2.2` line.
+- Aligned with RAIkeep synchronized `5.2.3` line.
